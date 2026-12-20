@@ -6,7 +6,9 @@ import (
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/json"
+	"errors"
 	"io"
+	"net"
 	"net/http"
 	"net/url"
 	"sync"
@@ -53,7 +55,12 @@ func (s *Signer) RoundTrip(r *http.Request) (*http.Response, error) {
 	if err != nil {
 		return nil, err
 	}
+	// Retry only a timed-out challenge, never replay a signed write.
 	resp, err := s.Client.Do(challenge)
+	var ne net.Error
+	if errors.As(err, &ne) && ne.Timeout() && r.Context().Err() == nil {
+		resp, err = s.Client.Do(challenge.Clone(r.Context()))
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -77,6 +84,7 @@ func (s *Signer) RoundTrip(r *http.Request) (*http.Response, error) {
 }
 
 type Gate struct {
+	team                        bool
 	dir, endpoint, host, bearer string
 	bridge                      http.Handler
 	mu                          sync.Mutex
@@ -88,6 +96,11 @@ type Gate struct {
 func NewGate(dir, endpoint, bearer string, bridge http.Handler) *Gate {
 	u, _ := url.Parse(endpoint)
 	return &Gate{dir: dir, endpoint: endpoint, host: u.Host, bearer: bearer, bridge: bridge, pending: make(map[string]time.Time), now: time.Now, slots: make(chan struct{}, 8)}
+}
+func NewTeamGate(dir, endpoint, bearer string, bridge http.Handler) *Gate {
+	g := NewGate(dir, endpoint, bearer, bridge)
+	g.team = true
+	return g
 }
 func (g *Gate) challenge(now time.Time) string {
 	g.mu.Lock()
@@ -154,7 +167,7 @@ func (g *Gate) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	now := g.now()
 	nonce := r.Header.Get("Yima-Challenge")
 	sig, e := raw.DecodeString(r.Header.Get("Yima-Proof"))
-	pub, err := active(g.dir, g.endpoint, now)
+	pub, err := readGrant(g.dir, g.endpoint, now, g.team)
 	if e != nil || err != nil || !ed25519.Verify(pub, proof(g.endpoint, nonce, r, b), sig) || !g.consume(nonce, now) {
 		w.WriteHeader(401)
 		return

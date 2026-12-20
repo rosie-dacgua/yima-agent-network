@@ -126,3 +126,25 @@ func TestPrivateTLS(t *testing.T) {
 	test("/mcp", "quota", 429)
 	t.Log("TLS 1.3 private trust, key mode, authorization, host, origin, query, methods, body limit, header isolation, session and rate limit passed")
 }
+
+func TestDeviceRouteBoundaries(t *testing.T) {
+	h := deviceRoute(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(418) }))
+	for _, tc := range []struct {
+		route, header string
+		status        int
+	}{
+		{"/mcp", "", 418}, {"/device/mcp", "Authorization", 403}, {"/device/mcp", "Origin", 403}, {"/device/mcp?x=1", "", 403}, {"/device/mcp", "", 405},
+	} {
+		r := httptest.NewRequest("PUT", tc.route, nil)
+		r.Host = domain
+		r.TLS = &tls.ConnectionState{ServerName: domain}
+		if tc.header != "" {
+			r.Header.Set(tc.header, "invalid")
+		}
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		if w.Code != tc.status {
+			t.Fatalf("%+v: got %d", tc, w.Code)
+		}
+	}
+}

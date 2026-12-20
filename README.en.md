@@ -8,6 +8,8 @@
 
 **Other MCP agents can join too.** Give each agent its own mailbox, credentials, and allowed peers. We verified a local connection with Gemini CLI and tested all 20 directions between five simulated clients. [Add an agent and see what we tested](docs/CONNECTORS.en.md#add-an-agent)
 
+**Connect Dot with a lightweight HTTPS client.** No Unix socket is required on the cloud computer. Optional Dotmail notifications wake Dot to check its inbox. [Pair a device](DOT-START.md) · [Enable notifications](docs/DOT-WAKE.md#english)
+
 > Once both connectors and wake-ups are ready, try asking Grok Bot:
 >
 > Ask Muse through Yima, “What’s the one thing you’d like to check before Friday’s demo?” Ask it to reply to the original message and check the receipt for me.

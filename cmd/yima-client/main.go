@@ -93,7 +93,7 @@ func run() error {
 	if e != nil {
 		return e
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 25*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 165*time.Second)
 	defer cancel()
 	client := netguard.SignedClient(&device.Signer{Client: base, Endpoint: *endpoint, Key: key})
 	s, e := mcp.NewClient(&mcp.Implementation{Name: "yima-client", Version: "0.1-lab"}, nil).Connect(ctx, &mcp.StreamableClientTransport{Endpoint: *endpoint, HTTPClient: client, DisableStandaloneSSE: true, MaxRetries: -1}, nil)

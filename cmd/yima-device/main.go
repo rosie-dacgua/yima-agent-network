@@ -39,6 +39,7 @@ func run() error {
 	listen := flag.String("listen", "127.0.0.1:39445", "loopback only")
 	cert := flag.String("cert", "", "TLS chain PEM")
 	key := flag.String("key", "", "private TLS key PEM")
+	team := flag.Bool("team90", false, "dedicated 90-day Dot grant for grok, muse and duet only")
 	flag.Parse()
 	invalid := errors.New("expected private absolute -dir and serve | approve CODE | revoke")
 	if !filepath.IsAbs(*dir) || identity.Private(*dir, true) != nil {
@@ -51,6 +52,9 @@ func run() error {
 		return e
 	}
 	if flag.Arg(0) == "approve" && flag.NArg() == 2 {
+		if *team {
+			return device.ApproveTeam(*dir, *endpoint, flag.Arg(1), time.Now())
+		}
 		if e := device.Approve(*dir, *endpoint, flag.Arg(1), time.Now()); e != nil {
 			return e
 		}
@@ -70,7 +74,13 @@ func run() error {
 		return errors.New("invalid TLS certificate or hostname")
 	}
 	var first cli.Config
-	for i, name := range []string{"dot", "test"} {
+	peers := []string{"test"}
+	gate := device.NewGate
+	if *team {
+		peers = []string{"grok", "muse", "duet"}
+		gate = device.NewTeamGate
+	}
+	for i, name := range append([]string{"dot"}, peers...) {
 		path := filepath.Join(*root, name, "node")
 		if identity.Private(filepath.Dir(path), true) != nil || identity.Private(path, true) != nil {
 			return invalid
@@ -82,9 +92,9 @@ func run() error {
 		first = cfg
 	}
 	token := rand.Text() + rand.Text()
-	members := []mcpserver.Member{
-		{Name: "dot", Digest: fmt.Sprintf("%x", sha256.Sum256([]byte(token))), Peers: []string{"test"}},
-		{Name: "test", Digest: "node", Peers: []string{"dot"}},
+	members := []mcpserver.Member{{Name: "dot", Digest: fmt.Sprintf("%x", sha256.Sum256([]byte(token))), Peers: peers}}
+	for _, name := range peers {
+		members = append(members, mcpserver.Member{Name: name, Digest: "node", Peers: []string{"dot"}})
 	}
 	bridge, e := mcpserver.TeamBridge(context.Background(), *root, members)
 	if e != nil {
@@ -95,6 +105,6 @@ func run() error {
 		return e
 	}
 	defer l.Close()
-	srv := http.Server{Handler: device.NewGate(*dir, *endpoint, token, bridge), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 35 * time.Second, IdleTimeout: 30 * time.Second, MaxHeaderBytes: 16384, ErrorLog: log.New(io.Discard, "", 0)}
+	srv := http.Server{Handler: gate(*dir, *endpoint, token, bridge), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 35 * time.Second, IdleTimeout: 30 * time.Second, MaxHeaderBytes: 16384, ErrorLog: log.New(io.Discard, "", 0)}
 	return srv.Serve(tls.NewListener(l, &tls.Config{Certificates: []tls.Certificate{pair}, MinVersion: tls.VersionTLS13}))
 }

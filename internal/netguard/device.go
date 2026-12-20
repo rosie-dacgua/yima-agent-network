@@ -1,8 +1,10 @@
 package netguard
 
 import (
+	"context"
 	"crypto/tls"
 	"crypto/x509"
+	"net"
 	"net/http"
 	"net/url"
 	"strings"
@@ -21,10 +23,25 @@ func DeviceHTTPS(endpoint string, roots *x509.CertPool) (*http.Client, error) {
 	t.MaxResponseHeaderBytes = 16384
 	t.DisableCompression = true
 	c := client(t)
-	c.Timeout = 20 * time.Second
+	t.TLSHandshakeTimeout = 35 * time.Second
+	c.Timeout = 45 * time.Second
 	return c, nil
 }
 
 func SignedClient(rt http.RoundTripper) *http.Client {
-	return &http.Client{Transport: rt, Timeout: 25 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	return &http.Client{Transport: rt, Timeout: 140 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+}
+
+// DeviceLoopback authenticates the fixed local HTTPS gateway by its public DNS name.
+func DeviceLoopback(domain string) *http.Client {
+	return &http.Client{Timeout: 28 * time.Second, Transport: &http.Transport{
+		DialContext: func(ctx context.Context, network, addr string) (net.Conn, error) {
+			if addr != "127.0.0.1:39445" {
+				return nil, Denied
+			}
+			return (&net.Dialer{}).DialContext(ctx, "tcp4", addr)
+		},
+		TLSClientConfig:    &tls.Config{ServerName: domain, MinVersion: tls.VersionTLS13},
+		DisableCompression: true, MaxResponseHeaderBytes: 16384,
+	}, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 }

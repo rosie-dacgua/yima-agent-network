@@ -2,12 +2,14 @@ package e2e
 
 import (
 	"database/sql"
+	"errors"
 	"github.com/rosie-dacgua/yima-agent-network/internal/cli"
 	"github.com/rosie-dacgua/yima-agent-network/internal/hub"
 	"github.com/rosie-dacgua/yima-agent-network/internal/identity"
 	"github.com/rosie-dacgua/yima-agent-network/internal/netguard"
 	"github.com/rosie-dacgua/yima-agent-network/internal/node"
 	"github.com/rosie-dacgua/yima-agent-network/internal/store"
+	"modernc.org/sqlite"
 	"net"
 	"os"
 	"os/exec"
@@ -124,16 +126,27 @@ func TestB01Separate(t *testing.T) {
 					until(t, 6*time.Second, func() bool { _, e := send(); return e == nil })
 				}
 				count := func(p, q string) int {
+					t.Helper()
 					db, e := sql.Open("sqlite", "file:"+p+"?mode=ro")
 					if e != nil {
-						return -1
+						t.Fatal(e)
 					}
 					defer db.Close()
-					var n int
-					if db.QueryRow("select count(*) from "+q).Scan(&n) != nil {
-						return -1
+					// WAL recovery can briefly return SQLITE_BUSY_RECOVERY on a read.
+					// Retry only busy reads. A successful count of zero or two must still fail.
+					deadline := time.Now().Add(2 * time.Second)
+					for {
+						var n int
+						err := db.QueryRow("select count(*) from " + q).Scan(&n)
+						if err == nil {
+							return n
+						}
+						var se *sqlite.Error
+						if !errors.As(err, &se) || se.Code()&255 != 5 || time.Now().After(deadline) {
+							t.Fatalf("read %s: %v", q, err)
+						}
+						time.Sleep(20 * time.Millisecond)
 					}
-					return n
 				}
 				until(t, 12*time.Second, func() bool { return count(a+"/node/db", "outbox where stage='delivered'") == 1 })
 				if count(b+"/node/db", "inbox") != 1 || count(h+"/hub/db", "messages") != 1 {

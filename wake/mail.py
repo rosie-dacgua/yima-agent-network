@@ -19,8 +19,11 @@ def cli(args):
 def post():
     if not re.fullmatch(r'[A-Za-z0-9_.+-]+@gmail[.]com', FROM) or not re.fullmatch(r'[A-Za-z0-9_.+-]+@muse[.]ai', TO):
         raise ValueError('set YIMA_GMAIL_FROM and YIMA_MUSE_TO')
+    return fixed_notice(TO,'驿马到信 · ',BODY)
+
+def fixed_notice(recipient,prefix,body):
     tag=secrets.token_hex(4).upper()
-    try:result=cli(['draft','--to',TO,'--subject','驿马到信 · '+tag,'--body',BODY])
+    try:result=cli(['draft','--to',recipient,'--subject',prefix+tag,'--body',body])
     except Exception as e: raise DraftError from e
     refs=set(re.findall(r'"(gmail:draft:[A-Za-z0-9_-]+)"',json.dumps(result)))
     if len(refs)!=1: raise DraftError('draft reference')

@@ -25,3 +25,10 @@ allowed.sha256
 
 # Device pairing preview
 device.key
+
+# Local device grants, launch-agent state and ad-hoc client builds
+grants/
+used-*
+/yima-client
+/yima-device
+/wake/*.lock

@@ -21,6 +21,7 @@ var raw = base64.RawURLEncoding
 var denied = errors.New("device request invalid, expired or already used")
 
 const Lifetime = 15 * time.Minute
+const TeamLifetime = 90 * 24 * time.Hour
 
 // Code binds the device key to the exact deployment URL and creation time.
 func Code(pub ed25519.PublicKey, endpoint string, now time.Time) string {
@@ -78,6 +79,12 @@ func Key(dir, endpoint string) (ed25519.PrivateKey, error) {
 // Only a local operator can grant access. Hard links publish fully written
 // grants without overwriting an active one. Retain used keys after revocation.
 func Approve(dir, endpoint, code string, now time.Time) error {
+	return approve(dir, endpoint, code, now, "")
+}
+func ApproveTeam(dir, endpoint, code string, now time.Time) error {
+	return approve(dir, endpoint, code, now, "team90:")
+}
+func approve(dir, endpoint, code string, now time.Time, prefix string) error {
 	if identity.Private(dir, true) != nil {
 		return denied
 	}
@@ -86,7 +93,7 @@ func Approve(dir, endpoint, code string, now time.Time) error {
 		return e
 	}
 	used := filepath.Join(dir, "used-"+raw.EncodeToString(pub))
-	if e = identity.Create(used, []byte(fmt.Sprintf("%d %s", now.Unix(), code))); e != nil {
+	if e = identity.Create(used, []byte(fmt.Sprintf("%d %s", now.Unix(), prefix+code))); e != nil {
 		return denied
 	}
 	if e = os.Link(used, filepath.Join(dir, "active")); e != nil {
@@ -101,6 +108,9 @@ func Revoke(dir string) error {
 	return os.Remove(filepath.Join(dir, "active"))
 }
 func active(dir, endpoint string, now time.Time) (ed25519.PublicKey, error) {
+	return readGrant(dir, endpoint, now, false)
+}
+func readGrant(dir, endpoint string, now time.Time, team bool) (ed25519.PublicKey, error) {
 	path := filepath.Join(dir, "active")
 	if identity.Private(dir, true) != nil || identity.Private(path, false) != nil {
 		return nil, denied
@@ -114,8 +124,16 @@ func active(dir, endpoint string, now time.Time) (ed25519.PublicKey, error) {
 	if _, e = fmt.Sscan(string(b), &ts, &code); e != nil {
 		return nil, denied
 	}
+	ttl := Lifetime
+	if team {
+		if len(code) < 7 || code[:7] != "team90:" {
+			return nil, denied
+		}
+		code = code[7:]
+		ttl = TeamLifetime
+	}
 	start := time.Unix(ts, 0)
-	if now.Before(start) || !now.Before(start.Add(Lifetime)) {
+	if now.Before(start) || !now.Before(start.Add(ttl)) {
 		return nil, denied
 	}
 	return parse(code, endpoint, start)

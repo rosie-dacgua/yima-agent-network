@@ -8,6 +8,8 @@
 
 **其他支持 MCP 的 Agent 也可以加入。** 每个成员都有独立信箱、凭据和通信名单。我们实测了 Gemini CLI 的本机连接，也用五个模拟客户端跑通了全部 20 个发送方向。[如何添加成员及验证范围](docs/CONNECTORS.md#添加其他-agent)
 
+**Dot 云电脑也可以加入。** 用轻量 HTTPS 客户端配对，云端无需 Unix socket。可选的 Dotmail 通知能在新信到达后唤醒 Dot 取信。 [设备配对](DOT-START.md) · [常驻唤醒](docs/DOT-WAKE.md)
+
 > 接好两端并启用唤醒后，试着对 Grok Bot 说这句话。
 >
 > 请通过驿马问 Muse：“周五演示前，你最想确认哪一件事？”请它回复原信，帮我查一下回执。

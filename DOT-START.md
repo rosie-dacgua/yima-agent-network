@@ -1,6 +1,6 @@
 # 驿马设备配对预览版 · Dot device pairing preview
 
-本包以 9cd14f7 为基线，独立开发。请先阅读脚本和 [LICENSE](LICENSE)。本次仅做本机自检，不联系正式服务器，不索取、显示或上传私钥。
+请先阅读脚本和 [LICENSE](LICENSE)。以下自检不联系正式服务器。需要长期运行时参阅[团队模式和通知配置](docs/DOT-WAKE.md)。不要显示或上传私钥。
 
 ## Dot 云电脑自检
 
@@ -17,7 +17,7 @@ sh scripts/device-cloud-test.sh
 
 在允许 Unix socket 的服务端开发机运行 `sh scripts/device-test.sh`。它额外启动临时 Hub、三个 Node、独立 TLS 设备网关和本机测试客户端，使用不同短进程执行收发，验证两个方向的原信、关联回复、回执、去重和第三方拒绝。无需正式凭据。源码中 `cmd/yima-client` 的命令结构参考 Dot 提交的实验客户端，配对和请求认证采用新实现。没有合入实验包中两种服务端原型。
 
-## 试点设置（尚未部署）
+## 独立试点设置
 
 先在独立环境按 [双节点指南](docs/OPERATIONS.md) 建立两个专用节点，在同一私有根目录 `$ROOT/dot` 和 `$ROOT/test` 下分别命名 `dot-gw`、`test-gw`，配对到相同的隔离 Hub 并启动。不要使用真实成员的信箱。服务端用 `yima-net --state-dir "$ROOT/test" mcp --agent codex --mailbox test` 提供测试对端。使用 `go build -buildvcs=false -trimpath -o ./bin/ ./cmd/...` 构建。以下地址仅为示例。
 
@@ -59,8 +59,14 @@ printf '%s' 'received' | client reply "$INCOMING_ID" "$INCOMING_ID"
 
 ## 安全与限制
 
-这是实验性本机审批协议，不是 OAuth 设备授权标准实现。服务端不发放长期 Bearer 凭据。每次 MCP 请求先获取 30 秒一次性随机值，客户端签署端点、随机值、方法、相关标头和正文摘要。网关核验签名与授权后交给进程内的受限桥接。重启后旧随机值失效。撤销阻止后续请求，已受理的请求可能完成。仅支持 HTTPS TLS 1.3，可沿用系统代理，拒绝重定向。私钥在客户端的安全性取决于宿主及同 UID 进程。TLS 检查代理仍能看到消息和修改响应，勿处理敏感内容。预览版不提供后台常驻、主动唤醒、端到端加密或生产级抗滥用保障。
+这是实验性本机审批协议，不是 OAuth 设备授权标准实现。服务端不发放长期 Bearer 凭据。每次 MCP 请求先获取 30 秒一次性随机值，客户端签署端点、随机值、方法、相关标头和正文摘要。网关核验签名与授权后交给进程内的受限桥接。重启后旧随机值失效。撤销阻止后续请求，已受理的请求可能完成。仅支持 HTTPS TLS 1.3，可沿用系统代理，拒绝重定向。私钥在客户端的安全性取决于宿主及同 UID 进程。TLS 检查代理仍能看到消息和修改响应，勿处理敏感内容。设备客户端本身不常驻。可选通知服务另行安装。未提供端到端加密或生产级抗滥用保障。
 
 ## English quick check
 
-Use Go 1.26.5 from the extracted source tree. Run `go mod download && go mod verify` and `sh scripts/device-cloud-test.sh`. This loopback HTTPS test uses a simulated MCP directory, requires no Unix socket, and does not contact a deployed Yima server. The separate `scripts/device-test.sh` adds real local Hub and Node processes on a compatible development host. Device enrollment uses an operator-approved public request valid for five minutes. A grant lasts 15 minutes and permits only `dot-gw/dot` to contact `test-gw/test`. Keep the private key on the device. A TLS inspection proxy can still read messages and alter responses. This preview does not enable automatic wake-ups.
+Use Go 1.26.5 from the extracted source tree. Run `go mod download && go mod verify` and `sh scripts/device-cloud-test.sh`. This loopback HTTPS test uses a simulated MCP directory, requires no Unix socket, and does not contact a deployed Yima server. The separate `scripts/device-test.sh` adds real local Hub and Node processes on a compatible development host. Device enrollment uses an operator-approved public request valid for five minutes. A grant lasts 15 minutes and permits only `dot-gw/dot` to contact `test-gw/test`. Keep the private key on the device. A TLS inspection proxy can still read messages and alter responses. Automatic wake-ups require the separate [notification service](docs/DOT-WAKE.md#english).
+
+## 可选团队模式 / Optional team mode
+
+上述 15 分钟限制适用于默认试点。仅在管理员明确批准后，使用独立的私有授权目录，在服务端的 `serve` 与 `approve` 子命令前都加 `-team90`。这会签发固定 90 天、可提前撤销的授权。正式节点 dot、grok、muse、duet 必须在同一根目录下并配对至相同 Hub。在原团队成员表中把 dot 声明为外部节点（sha256 为 node），仅允许与 grok、muse、duet 三方互通，逐一添加反向许可。请在切换前备份成员表并验证隔离。使用同一授权目录执行 `yima-device -dir "$GRANTS" revoke`。云环境重建后应撤销旧授权并重新配对。客户端单次 HTTP 超时 45 秒，仅在获取挑战超时时自动重试一次。写操作结果不明时核对回执并复用原幂等键。
+
+The 15-minute limit above applies to the default pilot. With explicit operator approval, use a separate private grant directory and pass `-team90` before both `serve` and `approve` for a revocable 90-day grant. The dot, grok, muse and duet nodes must share a root and Hub. Register dot as an external node with reciprocal access only to grok, muse and duet. Back up the registry and verify isolation before switching. Revoke the old device before pairing a replacement. The HTTP timeout is 45 seconds. Only a timed-out challenge is retried once. Check receipts before retrying a write with the original idempotency key.

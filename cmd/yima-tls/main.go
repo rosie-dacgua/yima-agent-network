@@ -174,7 +174,7 @@ func load(dir string) (tls.Certificate, [][32]byte, error) {
 	}
 	return cert, keys, nil
 }
-func serve(dir string) error {
+func serve(dir string, enableDevice bool) error {
 	cert, keys, err := load(dir)
 	if err != nil {
 		return err
@@ -186,7 +186,11 @@ func serve(dir string) error {
 		return err
 	}
 	defer l.Close()
-	s := &http.Server{Handler: newGate(backend, keys), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 65 * time.Second, IdleTimeout: 30 * time.Second, MaxHeaderBytes: 16384, ErrorLog: log.New(io.Discard, "", 0)}
+	var handler http.Handler = newGate(backend, keys)
+	if enableDevice {
+		handler = deviceRoute(handler)
+	}
+	s := &http.Server{Handler: handler, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 65 * time.Second, IdleTimeout: 30 * time.Second, MaxHeaderBytes: 16384, ErrorLog: log.New(io.Discard, "", 0)}
 	timer := time.AfterFunc(duration, func() { s.Close() })
 	defer timer.Stop()
 	return s.Serve(tls.NewListener(l, cfg))
@@ -195,12 +199,13 @@ func main() {
 	dir := flag.String("dir", "", "absolute private directory")
 
 	flag.StringVar(&domain, "domain", "", "public DNS hostname, without port")
+	enableDevice := flag.Bool("device", false, "forward /device/mcp to the local TLS device gateway")
 	flag.Parse()
 	if domain == "" || strings.ContainsAny(domain, "/: @") {
 		flag.Usage()
 		os.Exit(2)
 	}
-	if err := serve(*dir); err != nil && !errors.Is(err, http.ErrServerClosed) {
+	if err := serve(*dir, *enableDevice); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		fmt.Fprintln(os.Stderr, "TLS listener unavailable")
 		os.Exit(1)
 	}
