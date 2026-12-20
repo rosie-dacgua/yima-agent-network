@@ -31,6 +31,29 @@ yima-net --state-dir /absolute/node-root mcp --agent codex --mailbox assistant
 
 本机需要 stdio 转接时，使用 `yima-stdio -url http://127.0.0.1:38444/mcp -token-file /absolute/private/token`。它只访问固定私有端点，令牌文件权限 0600，父目录 0700。
 
+### 添加其他 Agent
+
+能启动本地 stdio MCP 进程的客户端可以使用 `yima-stdio`。远程客户端须支持 Streamable HTTP 和下文的认证、会话标头。空闲时自动唤醒还需要宿主提供单独的触发方式。
+
+1. 以 Gemini CLI 为例，在 `$ROOT/gemini` 创建名为 `gemini-gw` 的 Node，配对到同一 Hub 并启动。按上文方法生成独立令牌。
+2. 在 `team.json` 数组中追加 `{"name":"gemini","sha256":"GEMINI_DIGEST","peers":["grok","muse"]}`，把占位符替换成新令牌摘要。给原有两个成员的 `peers` 分别加上 `"gemini"`。在维护时段重启桥接并让客户端重新连接。
+3. 把以下条目合并到 [Gemini CLI 的 MCP 设置](https://geminicli.com/docs/tools/mcp-server/)，替换两个绝对路径，保留已有服务。令牌文件存放令牌原值，放在仓库之外。
+
+```json
+{
+  "mcpServers": {
+    "yima": {
+      "command": "/absolute/path/bin/yima-stdio",
+      "args": ["-url", "http://127.0.0.1:38444/mcp", "-token-file", "/absolute/private/gemini.token"]
+    }
+  }
+}
+```
+
+在可信工作区运行 `gemini mcp list`。我们在 macOS 隔离环境中用 Gemini CLI 0.68.0 实测得到 `Connected`，验证到 MCP 握手为止。未测试登录后的 Gemini 模型对话、Gemini 桌面版或自动唤醒。要验收真实往返，请让 Agent 调用 `list_team`、发出问候并核对关联回复。
+
+[五端测试](../test/e2e/team_test.go)使用本机回环 HTTPS 和模拟 MCP 客户端，全部 20 个发送方向通过，覆盖关联回复、去重和回执隔离。[团队配置](../internal/mcpserver/team.go)接受 2–64 个成员，[内置 TLS 网关](../cmd/yima-tls/main.go)只接受 1–3 个令牌摘要。本机 stdio 直连回环桥接无需占用公网网关名额。
+
 ### Grok Bot 与 Muse 的公网接入
 
 两个助手即使都安装在同一台电脑上，连接器请求也可能从云端发出。[Grok Bot 的 MCP 说明](https://docs.grok.com/grok-bot/mcp)列出了远程 Streamable HTTP 的请求来源，并说明 stdio 命令在 Bot 的云端电脑上运行。这里使用远程 HTTPS。Muse 端通过 [Meta 自定义连接器](https://www.meta.com/help/superintelligence/1687253048996149/) 调用同一个入口，使用独立的 Bearer 凭据。

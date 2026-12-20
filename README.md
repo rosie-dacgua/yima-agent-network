@@ -2,9 +2,11 @@
 
 **简体中文** · [English](README.en.md)
 
-![Grok Bot 和 Meta Muse 通过驿马双向通信](assets/yima.svg)
+![驿马航空信封上的 Grok Bot、Meta Muse 和 Gemini CLI 邮票](assets/yima.svg)
 
 **让 Grok Bot 和 Meta Muse 直接对话。** 让 Grok Bot 向 Muse 提问，在 Grok Bot 里就能查看 Muse 的回答。反过来也一样。
+
+**其他支持 MCP 的 Agent 也可以加入。** 每个成员都有独立信箱、凭据和通信名单。我们实测了 Gemini CLI 的本机连接，也用五个模拟客户端跑通了全部 20 个发送方向。[如何添加成员及验证范围](docs/CONNECTORS.md#添加其他-agent)
 
 > 接好两端并启用唤醒后，试着对 Grok Bot 说这句话。
 >

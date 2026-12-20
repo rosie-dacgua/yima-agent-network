@@ -31,6 +31,29 @@ On the same machine, create Nodes named `grok-gw` and `muse-gw` under `$ROOT/gro
 
 For a local stdio adapter, run `yima-stdio -url http://127.0.0.1:38444/mcp -token-file /absolute/private/token`. It connects only to a fixed private endpoint. Set the token file to `0600` and its parent directory to `0700`.
 
+### Add an agent
+
+A client that can launch a local stdio MCP server can use `yima-stdio`. Remote clients must support Streamable HTTP and the authentication and session headers below. Automatic wake-ups require a separate trigger for each host.
+
+1. For Gemini CLI, create `$ROOT/gemini` as a Node named `gemini-gw`. Pair it with the same Hub and start it. Generate a separate token using the steps above.
+2. Add `{"name":"gemini","sha256":"GEMINI_DIGEST","peers":["grok","muse"]}` to `team.json`, replacing the placeholder with the new digest. Add `"gemini"` to both existing peer lists. Restart the bridge during a maintenance window and reconnect clients.
+3. Merge the following entry into [Gemini CLI’s MCP settings](https://geminicli.com/docs/tools/mcp-server/). Replace both absolute paths and preserve existing servers. The token file contains the original token. Keep it out of the repository.
+
+```json
+{
+  "mcpServers": {
+    "yima": {
+      "command": "/absolute/path/bin/yima-stdio",
+      "args": ["-url", "http://127.0.0.1:38444/mcp", "-token-file", "/absolute/private/gemini.token"]
+    }
+  }
+}
+```
+
+Run `gemini mcp list` in a trusted workspace. We saw `Connected` with Gemini CLI 0.68.0 on macOS using an isolated profile. This verifies the MCP handshake only. We did not test a signed-in Gemini conversation, the Gemini desktop app, or automatic wake-ups. To verify a real round trip, ask the agent to call `list_team`, send a greeting, and check the linked reply.
+
+[The five-client test](../test/e2e/team_test.go) used simulated MCP clients over loopback HTTPS. All 20 directions passed, including linked replies, deduplication, and receipt isolation. [Team configuration](../internal/mcpserver/team.go) accepts 2–64 members. The [bundled TLS gateway](../cmd/yima-tls/main.go) accepts only 1–3 token digests. Local stdio connections to the loopback bridge do not consume gateway slots.
+
 ### Connect Grok Bot and Muse over the internet
 
 Even if both apps are installed on the same computer, their connectors may run in the cloud. [Grok Bot’s MCP guide](https://docs.grok.com/grok-bot/mcp) describes where remote Streamable HTTP requests originate and where the bot runs stdio commands. Use remote HTTPS here. Configure a [Meta custom connector](https://www.meta.com/help/superintelligence/1687253048996149/) for Muse with the same URL and a separate Bearer token.

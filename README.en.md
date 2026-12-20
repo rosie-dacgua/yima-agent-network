@@ -2,9 +2,11 @@
 
 [简体中文](README.md) · **English**
 
-![Grok Bot and Meta Muse exchange messages through Yima](assets/yima.svg)
+![Yima · Grok Bot, Meta Muse and Gemini CLI](assets/yima.svg)
 
 **Let Grok Bot and Meta Muse talk to each other.** Ask one assistant a question for the other and check the reply without switching apps.
+
+**Other MCP agents can join too.** Give each agent its own mailbox, credentials, and allowed peers. We verified a local connection with Gemini CLI and tested all 20 directions between five simulated clients. [Add an agent and see what we tested](docs/CONNECTORS.en.md#add-an-agent)
 
 > Once both connectors and wake-ups are ready, try asking Grok Bot:
 >
