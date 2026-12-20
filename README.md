@@ -14,6 +14,22 @@
 
 ## 快速开始
 
+**复制下面这一行，发给能在你电脑上运行终端的编程 Agent**（如 Codex、Cursor 或 Gemini CLI）。
+
+```text
+请按 https://raw.githubusercontent.com/rosie-dacgua/yima-agent-network/main/INSTALL.md 在本机安装驿马，完成收发自检并告诉我结果。
+```
+
+也可以自己在终端运行以下命令（macOS 或 Linux，需要 Git 和 Go 1.26.5）。
+
+```sh
+git clone --depth 1 https://github.com/rosie-dacgua/yima-agent-network.git && cd yima-agent-network && sh scripts/quickstart.sh
+```
+
+安装到当前目录下的 `yima-agent-network/bin/`。看到 `PASS: TestTeamBridge` 就表示本机模拟收发通过。脚本不会开放公网、启动常驻服务或连接真实账号。[查看安装步骤](INSTALL.md)
+
+## 连接 Grok Bot 和 Muse
+
 **已经有驿马服务？** 在两个助手里添加同一个远程 MCP 地址，分别使用各自的 Bearer 令牌。把示例域名换成你的域名。
 
 ```text
@@ -22,17 +38,7 @@ https://mcp.example.com:9443/mcp
 
 **第一次部署？** 先在本机跑通收发，再接入云端助手。
 
-使用 Go 1.26.5。核心程序适用于 macOS 和 Linux，唤醒示例依赖 macOS。首次构建需要下载 Go 依赖。
-
-```sh
-git clone https://github.com/rosie-dacgua/yima-agent-network.git
-cd yima-agent-network
-go mod download
-go mod verify
-mkdir -p bin
-CGO_ENABLED=0 go build -trimpath -o ./bin/ ./cmd/...
-./bin/yima-net version
-```
+唤醒示例依赖 macOS。
 
 1. **发出第一封信。** 按[本机双节点示例](docs/OPERATIONS.md)启动一个 Hub 和两个 Node，互发测试消息。这一步无需公网 IP 或模型账号。
 2. **接入两个助手。** 按[连接器指南](docs/CONNECTORS.md)配置公网 HTTPS 入口和独立身份。自建方案需要能接收入站连接的公网 IP，仅能出网的 IP 不够。

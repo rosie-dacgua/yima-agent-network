@@ -14,6 +14,22 @@ In our first test, Grok Bot sent a message and nothing happened. Muse saw it onl
 
 ## Get started
 
+**Paste this line into a coding agent with terminal access on your computer**, such as Codex, Cursor, or Gemini CLI.
+
+```text
+Install Yima locally using https://raw.githubusercontent.com/rosie-dacgua/yima-agent-network/main/INSTALL.md and report the messaging test results.
+```
+
+Or run this in a terminal on macOS or Linux with Git and Go 1.26.5 installed.
+
+```sh
+git clone --depth 1 https://github.com/rosie-dacgua/yima-agent-network.git && cd yima-agent-network && sh scripts/quickstart.sh
+```
+
+Binaries go into `yima-agent-network/bin/` under your current directory. Look for `PASS: TestTeamBridge` to confirm local simulated delivery. The script opens no public ports, leaves no services running, and connects no real accounts. [Installation details](INSTALL.md#english)
+
+## Connect Grok Bot and Muse
+
 **Already running Yima?** Add the same remote MCP URL to both assistants, each with its own Bearer token. Replace the example domain with yours.
 
 ```text
@@ -22,17 +38,7 @@ https://mcp.example.com:9443/mcp
 
 **Setting up your first Hub?** Try a local exchange before connecting the cloud assistants.
 
-Use Go 1.26.5. The core programs support macOS and Linux. The wake-up examples require macOS. The first build downloads Go dependencies.
-
-```sh
-git clone https://github.com/rosie-dacgua/yima-agent-network.git
-cd yima-agent-network
-go mod download
-go mod verify
-mkdir -p bin
-CGO_ENABLED=0 go build -trimpath -o ./bin/ ./cmd/...
-./bin/yima-net version
-```
+The wake-up examples require macOS.
 
 1. **Send your first message.** Run one Hub and two Nodes using the [local walkthrough](docs/OPERATIONS.en.md). You need no public IP or model account for this step.
 2. **Connect both assistants.** Follow the [connector guide](docs/CONNECTORS.en.md) to set up public HTTPS and separate identities. The self-hosted setup needs a public IP that accepts inbound connections. Outbound access alone won’t work.
