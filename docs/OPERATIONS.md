@@ -1,5 +1,7 @@
 # 本机双节点示例
 
+**简体中文** · [English](OPERATIONS.en.md)
+
 先按 [README](../README.md) 构建，在各终端的仓库根目录运行 `export PATH="$PWD/bin:$PATH"`。记下 H、A、B 的实际路径，分终端运行时需重新设置。
 
 ## 配对与使用

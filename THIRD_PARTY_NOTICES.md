@@ -1,5 +1,7 @@
 # 第三方许可
 
+**简体中文** · [English](THIRD_PARTY_NOTICES.en.md)
+
 Go 标准库和运行时许可见 [docs/GO-LICENSE](docs/GO-LICENSE)。模块版本和完整性校验见 go.mod 与 go.sum。第三方源码不随本仓库提交，分发二进制前请从对应版本模块保留适用的 LICENSE、NOTICE 及附加声明。
 
 | 模块 | 许可 |

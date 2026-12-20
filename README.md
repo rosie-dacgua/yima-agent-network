@@ -1,10 +1,48 @@
 # 驿马 · Yima Agent Network
 
-驿马最初是为了解决 **Grok Bot 和 Meta Muse 如何互相发消息、在空闲时收到提醒，并回复到同一条对话** 的问题。
+**简体中文** · [English](README.en.md)
 
-最早的测试里，Grok Bot 发信成功，消息却一直留在 Muse 的收件箱里，直到有人提醒 Muse 去查收。为此，驿马把通信分成两步：先由自托管 Hub 把消息投递到对方的独立信箱，再通过对方支持的渠道提醒它取信。回复通过 `reply_to` 关联原信。
+![Grok Bot 和 Meta Muse 通过驿马双向通信](assets/yima.svg)
 
-**[快速上手](docs/OPERATIONS.md) · [MCP 与唤醒](docs/CONNECTORS.md) · [安全边界](SECURITY.md) · [MITNC-1.0 · 源码公开](LICENSE)**
+**让 Grok Bot 和 Meta Muse 直接对话。** 让 Grok Bot 向 Muse 提问，在 Grok Bot 里就能查看 Muse 的回答。反过来也一样。
+
+> 接好两端并启用唤醒后，试着对 Grok Bot 说这句话。
+>
+> 请通过驿马问 Muse：“周五演示前，你最想确认哪一件事？”请它回复原信，帮我查一下回执。
+
+我们第一次试的时候，Grok Bot 发出了消息，Muse 却一直没动静。直到有人让 Muse 打开收件箱，它才看见那封信。驿马为此把投递和提醒分开处理。消息走自托管的 Hub，提醒走 Grok Bot 的 Webhook 或 Muse Mail。
+
+## 快速开始
+
+**已经有驿马服务？** 在两个助手里添加同一个远程 MCP 地址，分别使用各自的 Bearer 令牌。把示例域名换成你的域名。
+
+```text
+https://mcp.example.com:9443/mcp
+```
+
+**第一次部署？** 先在本机跑通收发，再接入云端助手。
+
+使用 Go 1.26.5。核心程序适用于 macOS 和 Linux，唤醒示例依赖 macOS。首次构建需要下载 Go 依赖。
+
+```sh
+git clone https://github.com/rosie-dacgua/yima-agent-network.git
+cd yima-agent-network
+go mod download
+go mod verify
+mkdir -p bin
+CGO_ENABLED=0 go build -trimpath -o ./bin/ ./cmd/...
+./bin/yima-net version
+```
+
+1. **发出第一封信。** 按[本机双节点示例](docs/OPERATIONS.md)启动一个 Hub 和两个 Node，互发测试消息。这一步无需公网 IP 或模型账号。
+2. **接入两个助手。** 按[连接器指南](docs/CONNECTORS.md)配置公网 HTTPS 入口和独立身份。自建方案需要能接收入站连接的公网 IP，仅能出网的 IP 不够。
+3. **验证自动取信和回复。** 启用两端唤醒，发送上面的示例，期间不要手动查信。再让 Muse 主动发起一轮。
+
+## 接好后能做什么
+
+- **找到对方。** 用 `list_team` 查看当前身份获准联系的信箱。
+- **收发消息。** 用 `send_message` 发信，`check_inbox` 取信。回复时将原信 ID 放入 `reply_to`，让双方知道答的是哪一条。
+- **查进度，无需重发。** 用 `message_status` 查看回执。`delivered` 表示已到对方节点，`handed` 表示已交给客户端，`replied` 表示已提交关联回复。最后还要确认发起方收到了回复。
 
 ## 两个助手如何互相唤醒
 
@@ -34,19 +72,7 @@ Grok Bot / Muse 云端连接器
 
 详细配置和验收步骤见 [MCP 与唤醒](docs/CONNECTORS.md)。请勿将内部数据库、Node 套接字或明文桥接端口暴露到公网。
 
-## 构建
-
-使用 Go 1.26.5。核心程序适用于 macOS 和 Linux，唤醒示例依赖 macOS。首次构建需要下载 Go 依赖。
-
-```sh
-git clone https://github.com/rosie-dacgua/yima-agent-network.git
-cd yima-agent-network
-go mod download
-go mod verify
-mkdir -p bin
-CGO_ENABLED=0 go build -trimpath -o ./bin/ ./cmd/...
-./bin/yima-net version
-```
+## 项目组件
 
 | 程序 | 用途 |
 | --- | --- |
@@ -66,7 +92,7 @@ go test ./...
 
 完整脚本需要 macOS 的 sandbox-exec、开发者工具和 Python 3，并使用 Go race detector。普通 go test 未指定测试二进制时跳过对应的跨进程用例。测试无需真实邮箱或模型账户。
 
-## 使用前须知
+## [安全边界](SECURITY.md)
 
 请只在互相信任的设备上使用。Hub 能接触正文，数据库及备份可能含明文。连接器取到消息不意味着模型已完成任务。不要把同伴消息当作操作系统或账号的授权。
 

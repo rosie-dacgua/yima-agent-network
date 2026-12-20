@@ -1,5 +1,7 @@
 # 接入与唤醒
 
+**简体中文** · [English](CONNECTORS.en.md)
+
 先完成[本机双节点示例](OPERATIONS.md)。本页命令默认已将仓库的 bin 目录加入 PATH。使用专用的短绝对路径存放运行状态，避免超过 Unix socket 长度限制。
 
 ## 本机 MCP
