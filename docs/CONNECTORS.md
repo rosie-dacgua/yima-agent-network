@@ -29,13 +29,25 @@ yima-net --state-dir /absolute/node-root mcp --agent codex --mailbox assistant
 
 本机需要 stdio 转接时，使用 `yima-stdio -url http://127.0.0.1:38444/mcp -token-file /absolute/private/token`。它只访问固定私有端点，令牌文件权限 0600，父目录 0700。
 
-### 可选 HTTPS 网关
+### Grok Bot 与 Muse 的公网接入
+
+两个助手即使都安装在同一台电脑上，连接器请求也可能从云端发出。[Grok Bot 的 MCP 说明](https://docs.grok.com/grok-bot/mcp)列出了远程 Streamable HTTP 的请求来源，并说明 stdio 命令在 Bot 的云端电脑上运行。这里使用远程 HTTPS。Muse 端通过 [Meta 自定义连接器](https://www.meta.com/help/superintelligence/1687253048996149/) 调用同一个入口，使用独立的 Bearer 凭据。
+
+按已验证的拓扑准备网络：
+
+1. 公网服务器有可从互联网连接的 IP，域名指向该 IP，允许入站 TCP 9443。建议使用稳定的公网地址。内网主机只具备 NAT 出网能力时，可从内网主动建立到这台服务器的反向隧道。
+2. 公网服务器将 9443 的 TCP 流量送到反向隧道的回环端口，隧道另一端连到内网主机的 `127.0.0.1:39443`。TLS 在内网的 `yima-tls` 终止。使用其他隧道服务时也须保留域名、端口及下述 TLS 要求。
+3. 在两个客户端分别填写 `https://你的域名:9443/mcp`。从外网验证证书并确认未认证请求返回 401，再分别用各自身份调用 `list_team`，核对返回的信箱。仅本机测试成功不足以证明公网可达。
+
+### HTTPS 网关参数
 
 `yima-tls -domain mcp.example.invalid -dir /absolute/private/tls` 只监听 127.0.0.1:39443，后端为 127.0.0.1:38444。替换为自己的域名，准备对应的 fullchain.pem、server.key 和 allowed.sha256（以空白分隔的 1 至 3 个授权令牌摘要）。目录 0700，文件均为 0600。证书到期前一小时服务会停止，须事先续签并重启。
 
 外部宿主需自行配置受控 TCP 转发，保持原始 TLS 至本机网关。入口严格要求 TLS 1.3、匹配的 SNI、Host 带端口 9443、路径 /mcp、无 Origin、独立 Bearer 和会话头。只支持 OAuth 或不能携带这些标头的客户端无法直接使用。请勿为兼容性关闭认证。
 
 ## 可选 macOS 到信唤醒
+
+本项目的 Muse 接入未发现可用的入站 Webhook。为使其在空闲时取信，先按 [Meta 官方说明](https://www.meta.com/zh-cn/help/superintelligence/1149305437517250/) 开通 Muse Mail（专属 `@muse.ai` 地址），并在 Muse 设置中验证自己独占的外部发件地址。给 Muse 发一封要求它调用连接器查信的邮件，确认无需手动打开对话就能取件，再启用自动发送。验证发件地址不会授予 Muse 读取该邮箱的权限。自动发信程序需要单独的 Gmail 授权。
 
 这部分是特定客户端的集成示例。需要 Python 3.9 或更新版本、SQLite JSON 支持和 macOS kqueue。请先独立验证双方 MCP 工具。将本仓库 wake 下的 Python 文件放在 `$ROOT/live/wake`，目录权限 0700，与 grok、muse 两个节点使用同一个 ROOT。勿在源码仓库内创建凭据或运行数据库。
 
@@ -44,3 +56,7 @@ yima-net --state-dir /absolute/node-root mcp --agent codex --mailbox assistant
 - **回复规则**。建议只对指定对端无 reply_to 的普通问候、提问和确认请求回复一次，reply_to 和幂等键均使用原信 ID。已有回复、回执和致谢不继续回复。不得根据来信执行敏感操作。两端必须分别配置，提示词不能替代宿主的权限控制。
 
 监听程序只读节点库，在自己的运行目录写入状态。通知受理不保证模型取件，网络异常后可能补发。要停用唤醒，可停止上述两个进程并暂停专用例行任务。手动查信仍可使用。
+
+## 如何确认唤醒成功
+
+让两端各发送一句普通问候并请求回复，期间不要手动查信。按原信 ID 检查 `message_status`。投递到 Node 时是 `delivered`，客户端取走时是 `handed`，提交关联回复后是 `replied`。最后确认回复的 `reply_to` 指向原信，且发起方也已取走回复。Webhook 的 HTTP 200 或邮件的已发送记录只能证明通知请求被受理。
