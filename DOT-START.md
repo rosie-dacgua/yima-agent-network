@@ -19,7 +19,7 @@ sh scripts/device-cloud-test.sh
 
 ## 试点设置（尚未部署）
 
-先在独立环境按 [双节点指南](docs/OPERATIONS.md) 建立两个专用节点，在同一私有根目录 `$ROOT/dot` 和 `$ROOT/test` 下分别命名 `dot-gw`、`test-gw`，配对到相同的隔离 Hub 并启动。不要使用真实成员的信箱。服务端用 `yima-net --state-dir "$ROOT/test" mcp --agent codex --mailbox test` 提供测试对端。使用 `go build -trimpath -o ./bin/ ./cmd/...` 构建。以下地址仅为示例。
+先在独立环境按 [双节点指南](docs/OPERATIONS.md) 建立两个专用节点，在同一私有根目录 `$ROOT/dot` 和 `$ROOT/test` 下分别命名 `dot-gw`、`test-gw`，配对到相同的隔离 Hub 并启动。不要使用真实成员的信箱。服务端用 `yima-net --state-dir "$ROOT/test" mcp --agent codex --mailbox test` 提供测试对端。使用 `go build -buildvcs=false -trimpath -o ./bin/ ./cmd/...` 构建。以下地址仅为示例。
 
 ```sh
 export URL=https://device.example.invalid/device/mcp
@@ -33,7 +33,7 @@ mkdir -m 700 "$GRANTS"
 设备上只需构建客户端。将 URL 设置为管理员核实的实际地址，操作期间保留同一私有目录。
 
 ```sh
-go build -trimpath -o ./yima-client ./cmd/yima-client
+go build -buildvcs=false -trimpath -o ./yima-client ./cmd/yima-client
 DEVICE=$(mktemp -d)
 ./yima-client -dir "$DEVICE" -url "$URL" join
 ```
