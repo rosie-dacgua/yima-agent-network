@@ -22,3 +22,6 @@ hook.json
 team.json
 bearer.sha256
 allowed.sha256
+
+# Device pairing preview
+device.key
